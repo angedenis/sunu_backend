@@ -1,0 +1,61 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    upload_directory: '%kernel.project_dir%/public/uploads'
+    cinetpay.base_uri: "%env(CINET_PAY_BASE_URI)%"
+    cinetpay_client.base_uri: "%env(CINET_PAY_CLIENT_BASE_URI)%"
+    cinetpay.site_id: "%env(CINET_PAY_SITE_ID)%"
+    cinetpay.secret_key: "%env(CINET_PAY_SECRET_KEY)%"
+    cinetpay.apikey: "%env(CINET_PAY_APIKEY)%"
+    cinetpay.notify_url: "%env(CINET_PAY_NOTIFY_URL)%"
+    cinetpay.return_url: "%env(CINET_PAY_RETURN_URL)%"
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\OpenApi\JwtDecorator:
+        decorates: 'api_platform.openapi.factory'
+        arguments: [ '@.inner' ]
+        autoconfigure: false
+
+
+    acme_api.event.authentication_success_listener:
+        class: App\EventListener\JWTCreatedListener
+        tags:
+            - { name: kernel.event_listener, event: lexik_jwt_authentication.on_authentication_success, method: onAuthenticationSuccessResponse }
+
+    'App\Operation\SingularPathSegmentNameGenerator': ~
+
+    App\Serializer\CustomNormalizer:
+        tags:
+            - { name: 'serializer.normalizer', priority: 1000 }
+
+        arguments:
+            $defaultContext:
+                custom_label: 'data'
+
+    App\EventSubscriber\CustomResponseSubscriber:
+        tags:
+            - { name: 'kernel.event_subscriber' }
+
+    App\Service\FileUploader:
+        arguments:
+            $targetDirectory: '%upload_directory%'
+    
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones

@@ -1,0 +1,13 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+api_login_check:
+    path: /auth
+    methods: ['POST']
+
+api_doc:
+    path: /docs
+    controller: api_platform.swagger_ui.action

@@ -1,0 +1,41 @@
+# api/config/packages/security.yaml
+security:
+    # https://symfony.com/doc/current/security.html#c-hashing-passwords
+    password_hashers:
+        App\Entity\Utilisateur:
+            algorithm: bcrypt
+
+    # https://symfony.com/doc/current/security/authenticator_manager.html
+    # enable_authenticator_manager: true
+    # https://symfony.com/doc/current/security.html#where-do-users-come-from-user-providers
+    providers:
+        # used to reload user from session & other features (e.g. switch_user)
+        admins:
+            # id: App\Security\CustomUserProvider
+            entity:
+                class: App\Entity\Utilisateur
+                property: utilisateuremail
+
+
+        app_users:
+            chain:
+                providers: [ 'admins']
+
+    firewalls:
+        dev:
+            pattern: ^/_(profiler|wdt)
+            security: false
+        main:
+            stateless: true
+            provider: app_users
+            json_login:
+                check_path: /auth # The name in routes.yaml is enough for mapping
+                username_path: utilisateuremail
+                password_path: password
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            jwt: ~
+
+    access_control:
+        - { path: ^/auth, roles: PUBLIC_ACCESS}
+        - { path: ^/api, roles: [IS_AUTHENTICATED_FULLY, ROLE_ADMIN]}
